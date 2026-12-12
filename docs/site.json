@@ -1,0 +1,32 @@
+{
+ "repo": "arai-sarai-data/yunyu-izon",
+ "title": "1カ国が止まると困るもの",
+ "title_en": "Single-Country Import Dependence",
+ "short": "1カ国が止まると困るもの",
+ "short_en": "Single-Country Import Dependence",
+ "tagline": "その品物の輸入の大半が、1つの国から来ている。食べ物から部品・薬・資源まで、日本の輸入の1カ国集中度を品目ごとに並べました。",
+ "tagline_en": "For many goods, most of Japan's imports come from one country. Single-supplier concentration for every import item: food, parts, medicine, resources.",
+ "color": "#e8590c",
+ "hashtags": [
+  "経済安全保障",
+  "サプライチェーン"
+ ],
+ "langs": [
+  "ja",
+  "en"
+ ],
+ "search": {
+  "placeholder": "品目名・国名で検索",
+  "placeholder_en": "Search"
+ },
+ "about": {
+  "what": "国連の貿易統計をもとにフランスの研究機関CEPIIが整えた国別・品目別（6桁）の貿易データ（BACI）から、日本と世界各国の輸入について、品目ごとに最大の相手国の割合を計算します。",
+  "method": "1カ国集中度＝最大の相手国からの輸入額 ÷ その品目の輸入額の合計（直近1年）。",
+  "notes": [
+   "国内生産量は品目ごとに分からないため、輸入が止まった場合の影響の大きさは品目によって違います。",
+   "品目名は国際的な分類（HS）の英語名です。",
+   "データは1〜2年前のものです。"
+  ]
+ },
+ "contact": "arai-sarai-data@proton.me"
+}
