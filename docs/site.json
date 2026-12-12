@@ -13,7 +13,10 @@
  ],
  "langs": [
   "ja",
-  "en"
+  "en",
+  "zh",
+  "ko",
+  "es"
  ],
  "search": {
   "placeholder": "品目名・国名で検索",
@@ -28,5 +31,14 @@
    "データは1〜2年前のものです。"
   ]
  },
- "contact": "arai-sarai-data@proton.me"
+ "contact": "arai-sarai-data@proton.me",
+ "title_zh": "一个国家停供就麻烦的东西",
+ "tagline_zh": "许多商品的进口大部分来自一个国家。从食品到零部件、药品、资源，逐项列出单一国家集中度（日本及全球）。",
+ "short_zh": "一个国家停供就麻烦的东西",
+ "title_ko": "한 나라가 멈추면 곤란한 것",
+ "tagline_ko": "많은 품목의 수입이 한 나라에 집중되어 있다. 식품부터 부품・의약품・자원까지 품목별 단일국 집중도.",
+ "short_ko": "한 나라가 멈추면 곤란한 것",
+ "title_es": "Lo que falta si un solo país se detiene",
+ "tagline_es": "Para muchos bienes, casi todas las importaciones vienen de un solo país. Concentración por producto: alimentos, piezas, medicinas, recursos.",
+ "short_es": "Lo que falta si un solo país se detiene"
 }

@@ -106,7 +106,7 @@ def run():
         if tv < 5_000_000:
             continue
         cnv = g[(g["i"] == CN) & (g["share"] >= 0.5)]["tot"].sum()
-        dep.append({"country": name(int(j)), "rate": float(cnv / tv), "items": int(((g["i"] == CN) & (g["share"] >= 0.5)).sum()), "value": float(tv) / 1e6})
+        dep.append({"country": name(int(j)), "iso": iso.get(int(j), ""), "rate": float(cnv / tv), "items": int(((g["i"] == CN) & (g["share"] >= 0.5)).sum()), "value": float(tv) / 1e6})
     dep.sort(key=lambda x: -x["rate"])
     cols = [{"key": "item", "label": "品目（英語）", "label_en": "Product"}, {"key": "ch", "label": "分類", "label_en": "Chapter"},
             {"key": "from", "label": "最大の相手国", "label_en": "Top supplier"}, {"key": "share", "label": "1カ国集中度", "label_en": "Top-1 share", "type": "num", "fmt": "pct", "bar": True},
@@ -130,11 +130,14 @@ def run():
           "columns": [{"key": "item", "label": "品目（英語）", "label_en": "Product"}, {"key": "ch", "label": "分類", "label_en": "Chapter"},
                       {"key": "from", "label": "最大の輸出国", "label_en": "Top exporter"}, {"key": "share", "label": "世界の輸出に占める割合", "label_en": "World share", "type": "num", "fmt": "pct", "bar": True},
                       {"key": "value", "label": "世界の輸出額（百万ドル）", "label_en": "World exports (USD M)", "type": "num", "fmt": "1"}]},
-         {"id": "china", "tab": "各国の中国依存", "tab_en": "China dependence", "title": "輸入額のうち、中国が5割以上を占める品目の割合（国別）", "title_en": "Import value in products where China supplies 50%+",
+         {"id": "china", "map": {"iso": "iso", "value": "rate"}, "tab": "各国の中国依存", "tab_en": "China dependence", "title": "輸入額のうち、中国が5割以上を占める品目の割合（国別）", "title_en": "Import value in products where China supplies 50%+",
           "rows": dep, "method": meth, "method_en": meth_en, "share_label": "country", "share_value": "rate",
           "columns": [{"key": "country", "label": "国・地域", "label_en": "Country"}, {"key": "rate", "label": "割合", "label_en": "Share", "type": "num", "fmt": "pct", "bar": True},
                       {"key": "items", "label": "該当品目", "label_en": "Items", "type": "num"}, {"key": "value", "label": "輸入額（十億ドル）", "label_en": "Imports (USD bn)", "type": "num", "fmt": "1"}]}]
+    ncn = sum(1 for r in conc if r["from"] == "中国")
     meta = {"data_period": "%s年" % year,
+            "headline": "日本が輸入の5割以上を1つの国に頼っている品目は%d。そのうち%d品目は中国です。" % (len(conc), ncn),
+            "headline_en": "Japan relies on a single country for 50%%+ of imports in %d products; %d of them on China." % (len(conc), ncn),
             "stats": [{"label": "日本が輸入の5割以上を1国に頼る品目", "label_en": "Japan: items 50%+ from one country", "value": len(conc), "unit": "品目"},
                       {"label": "うち中国", "label_en": "of which China", "value": sum(1 for r in conc if r["from"] == "中国"), "unit": "品目"},
                       {"label": "調べた日本の輸入品目", "label_en": "Items checked", "value": len(jprows), "unit": "品目"}],
