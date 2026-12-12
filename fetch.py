@@ -1,6 +1,7 @@
 """1カ国が止まると困るもの：CEPII の BACI（国連の貿易統計を各国の報告の食い違いを調整して整えた、品目6桁×国×国の貿易データ）から、
 日本と世界の各国について、品目ごとに最大の輸入相手国が占める割合（1カ国集中度）を計算する。"""
 import io
+import json
 import re
 from collections import defaultdict
 
@@ -61,6 +62,7 @@ def run():
     oc.check(len(df) > 3_000_000, "貿易データが少なすぎます(%d)" % len(df))
     df["k"] = df["k"].str.zfill(6)
     name = lambda c: JA.get(iso.get(c, ""), cen.get(c, str(c)))
+    name_en = lambda c: cen.get(c, str(c))
     # 輸入国 j × 品目 k ごとの合計と最大の相手国
     tot = df.groupby(["j", "k"])["v"].sum().rename("tot")
     top = df.sort_values("v", ascending=False).drop_duplicates(["j", "k"]).set_index(["j", "k"])[["i", "v"]]
@@ -72,7 +74,7 @@ def run():
 
     def row(r):
         ch = int(r["k"][:2])
-        return {"hs": r["k"], "item": pname.get(r["k"], ""), "ch": CH.get(ch, str(ch)), "from": name(int(r["i"])), "share": float(r["share"]),
+        return {"hs": r["k"], "item": pname.get(r["k"], ""), "ch": CH.get(ch, str(ch)), "from": name(int(r["i"])), "from_en": name_en(int(r["i"])), "share": float(r["share"]),
                 "value": float(r["tot"]) / 1000}
     jprows = [row(r) for _, r in jp.sort_values(["share", "tot"], ascending=False).iterrows()]
     conc = [r for r in jprows if r["share"] >= 0.5]
@@ -96,7 +98,7 @@ def run():
         t = extot[k]
         if t < 100_000:          # 1億ドル以上
             continue
-        world.append({"hs": k, "item": pname.get(k, ""), "ch": CH.get(int(k[:2]), k[:2]), "from": name(int(r["i"])), "share": float(r["v"] / t), "value": float(t) / 1000})
+        world.append({"hs": k, "item": pname.get(k, ""), "ch": CH.get(int(k[:2]), k[:2]), "from": name(int(r["i"])), "from_en": name_en(int(r["i"])), "share": float(r["v"] / t), "value": float(t) / 1000})
     world.sort(key=lambda x: (-x["share"], -x["value"]))
     # 各国の中国依存：輸入額のうち、中国が5割以上を占める品目の割合
     big = m[m["tot"] >= 1000]
@@ -106,10 +108,26 @@ def run():
         if tv < 5_000_000:
             continue
         cnv = g[(g["i"] == CN) & (g["share"] >= 0.5)]["tot"].sum()
-        dep.append({"country": name(int(j)), "iso": iso.get(int(j), ""), "rate": float(cnv / tv), "items": int(((g["i"] == CN) & (g["share"] >= 0.5)).sum()), "value": float(tv) / 1e6})
+        dep.append({"country": name(int(j)), "country_en": name_en(int(j)), "iso": iso.get(int(j), ""), "rate": float(cnv / tv), "items": int(((g["i"] == CN) & (g["share"] >= 0.5)).sum()), "value": float(tv) / 1e6})
     dep.sort(key=lambda x: -x["rate"])
+    # 国の切り替え：輸入額50億ドル以上の国ごとに、1カ国集中度の高い品目を書き出す
+    cdir = oc.OUT / "country"
+    cdir.mkdir(exist_ok=True)
+    for f in cdir.glob("*.json"):
+        f.unlink()
+    pcl = []
+    for j, g in big.groupby("j"):
+        if g["tot"].sum() < 5_000_000 or not iso.get(int(j)):
+            continue
+        g = g.sort_values(["share", "tot"], ascending=False).head(400)
+        rows_j = [row(r) for _, r in g.iterrows()]
+        code = iso[int(j)]
+        (cdir / ("%s.json" % code)).write_text(json.dumps({"rows": rows_j, "title": "%sの輸入で、1つの国に頼っている品目" % name(int(j)),
+            "title_en": "Imports of %s that depend on one country" % name_en(int(j))}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        pcl.append({"v": code, "n": name(int(j)), "n_en": name_en(int(j))})
+    pcl.sort(key=lambda o: o["n_en"])
     cols = [{"key": "item", "label": "品目（英語）", "label_en": "Product"}, {"key": "ch", "label": "分類", "label_en": "Chapter"},
-            {"key": "from", "label": "最大の相手国", "label_en": "Top supplier"}, {"key": "share", "label": "1カ国集中度", "label_en": "Top-1 share", "type": "num", "fmt": "pct", "bar": True},
+            {"key": "from", "key_en": "from_en", "label": "最大の相手国", "label_en": "Top supplier"}, {"key": "share", "label": "1カ国集中度", "label_en": "Top-1 share", "type": "num", "fmt": "pct", "bar": True},
             {"key": "value", "label": "輸入額（百万ドル）", "label_en": "Imports (USD M)", "type": "num", "fmt": "1"}, {"key": "hs", "label": "HSコード", "label_en": "HS"}]
     meth = ("CEPII の BACI（%s年、国連の貿易統計を各国の報告の食い違いを調整して整えたデータ）を使いました。品目はHS（6桁）。"
             "1カ国集中度＝最大の相手国からの輸入額 ÷ その品目の輸入額の合計。日本は輸入額100万ドル以上の品目、世界の輸出集中は1億ドル以上の品目です。" % year)
@@ -117,6 +135,9 @@ def run():
     R = [{"id": "jp", "tab": "日本の輸入", "tab_en": "Japan", "title": "日本の輸入で、1つの国に頼っている品目", "title_en": "Japan's imports dependent on one country",
           "desc": "1カ国集中度が高い順。", "rows": jprows[:3000], "columns": cols, "method": meth, "method_en": meth_en, "share_label": "item", "share_value": "share",
           "trend": oc.trend(jprows, "from", 300, "品目", "品目")},
+         {"id": "any", "tab": "どの国でも", "tab_en": "Any country", "title": "国を選んで、1つの国に頼っている輸入品目を見る", "title_en": "Choose a country",
+          "per_country": {"list": pcl, "path": "data/country/%s.json", "default": "USA"}, "rows": [], "columns": cols, "method": meth, "method_en": meth_en,
+          "share_label": "item", "share_value": "share", "chart": False},
          {"id": "jp-country", "tab": "頼っている国", "tab_en": "By supplier", "title": "日本が輸入の5割以上を1国に頼る品目の数（相手国別）", "title_en": "Items where one country supplies 50%+ of Japan's imports",
           "rows": cty, "method": meth, "method_en": meth_en, "share_label": "country", "share_value": "n",
           "columns": [{"key": "country", "label": "相手国", "label_en": "Country"}, {"key": "n", "label": "品目数", "label_en": "Items", "type": "num", "bar": True},
@@ -128,11 +149,11 @@ def run():
          {"id": "world", "tab": "世界の独占品目", "tab_en": "World", "title": "世界の輸出を1つの国がほぼ独占している品目", "title_en": "Products whose world exports come mostly from one country",
           "rows": world[:2000], "method": meth, "method_en": meth_en, "share_label": "item", "share_value": "share", "trend": oc.trend(world, "from", 300, "品目", "品目"),
           "columns": [{"key": "item", "label": "品目（英語）", "label_en": "Product"}, {"key": "ch", "label": "分類", "label_en": "Chapter"},
-                      {"key": "from", "label": "最大の輸出国", "label_en": "Top exporter"}, {"key": "share", "label": "世界の輸出に占める割合", "label_en": "World share", "type": "num", "fmt": "pct", "bar": True},
+                      {"key": "from", "key_en": "from_en", "label": "最大の輸出国", "label_en": "Top exporter"}, {"key": "share", "label": "世界の輸出に占める割合", "label_en": "World share", "type": "num", "fmt": "pct", "bar": True},
                       {"key": "value", "label": "世界の輸出額（百万ドル）", "label_en": "World exports (USD M)", "type": "num", "fmt": "1"}]},
          {"id": "china", "map": {"iso": "iso", "value": "rate"}, "tab": "各国の中国依存", "tab_en": "China dependence", "title": "輸入額のうち、中国が5割以上を占める品目の割合（国別）", "title_en": "Import value in products where China supplies 50%+",
           "rows": dep, "method": meth, "method_en": meth_en, "share_label": "country", "share_value": "rate",
-          "columns": [{"key": "country", "label": "国・地域", "label_en": "Country"}, {"key": "rate", "label": "割合", "label_en": "Share", "type": "num", "fmt": "pct", "bar": True},
+          "columns": [{"key": "country", "key_en": "country_en", "label": "国・地域", "label_en": "Country"}, {"key": "rate", "label": "割合", "label_en": "Share", "type": "num", "fmt": "pct", "bar": True},
                       {"key": "items", "label": "該当品目", "label_en": "Items", "type": "num"}, {"key": "value", "label": "輸入額（十億ドル）", "label_en": "Imports (USD bn)", "type": "num", "fmt": "1"}]}]
     ncn = sum(1 for r in conc if r["from"] == "中国")
     meta = {"data_period": "%s年" % year,
