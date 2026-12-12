@@ -50,7 +50,7 @@ def load():
     prod = pd.read_csv(io.BytesIO(files[next(k for k in files if "product_codes" in k)]), dtype=str, encoding="latin-1")
     ctry = pd.read_csv(io.BytesIO(files[next(k for k in files if "country_codes" in k)]), dtype=str, encoding="latin-1")
     pname = dict(zip(prod[oc.col(prod, "code")].str.zfill(6), prod[oc.col(prod, "description")]))
-    iso = dict(zip(ctry[oc.col(ctry, "country_code")].astype(int), ctry[oc.col(ctry, "iso_3")]))
+    iso = dict(zip(ctry[oc.col(ctry, "country_code")].astype(int), ctry[oc.col(ctry, "iso", required=False) and next(c for c in ctry.columns if "iso" in c.lower() and "3" in c)]))
     cen = dict(zip(ctry[oc.col(ctry, "country_code")].astype(int), ctry[oc.col(ctry, "country_name")]))
     del files
     return df, pname, iso, cen, year, u
